@@ -11,6 +11,15 @@ this marker — see `.changes/README.md`.
 
 <!-- next-release -->
 
+# [0.26.4](https://github.com/gpardon-alo/iptvnator/compare/v0.26.3...v0.26.4) (2026-12-31)
+
+### Fixes
+
+- **discovery** — Discovery automatically tries the next available stream when a grouped channel fails to open or the built-in player reports a playback error. Each matching stream gets one attempt.
+- **epg** — Xtream now checks the backup guide when all listed programmes have ended. Earlier programmes remain available for catch-up when a fresh guide is found.
+
+This fork release provides the Linux amd64 Debian installer, its SHA-256 checksum and the matching runtime source archive.
+
 # [0.26.3](https://github.com/gpardon-alo/iptvnator/compare/v0.26.2...v0.26.3) (2026-11-27)
 
 ### Features
