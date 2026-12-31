@@ -72,19 +72,20 @@ function configureStore(setup: TestStoreSetup) {
         getShortEpg: jest.fn<Promise<EpgItem[]>, unknown[]>(),
     };
 
-    const fallbackService = {
-        sources: { revision: () => 0 },
-        injector: { get: () => ({ idsFor: async () => new Map() }) },
-        getProgramsForChannel: jest.fn<Promise<EpgItem[]>, unknown[]>(),
-        resolveCurrentEpg:
-            XtreamXmltvFallbackService.prototype.resolveCurrentEpg,
-    };
-
     const settingsStore = {
         preferUploadedEpgOverXtream: jest.fn(
             () => setup.preferUploaded ?? false
         ),
         resolvedEpgOffsetMinutes: jest.fn(() => setup.epgOffsetMinutes ?? 0),
+    };
+
+    const fallbackService = {
+        settingsStore,
+        sources: { revision: () => 0 },
+        injector: { get: () => ({ idsFor: async () => new Map() }) },
+        getProgramsForChannel: jest.fn<Promise<EpgItem[]>, unknown[]>(),
+        resolveCurrentEpg:
+            XtreamXmltvFallbackService.prototype.resolveCurrentEpg,
     };
 
     TestBed.configureTestingModule({

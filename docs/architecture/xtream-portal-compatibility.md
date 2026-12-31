@@ -1322,6 +1322,11 @@ newer archived entries outside UTC; local Stalker archive/import uses the same r
 
 ## Dictionary XMLTV fallback
 
+Full Xtream guides continue to the next source when every known stop time
+has passed and no stop time is missing. The comparison uses the offset-adjusted
+provider clock. The first expired schedule supplies non-overlapping catch-up
+history, or remains available in full when no newer guide answers.
+
 Provider-first EPG resolves provider programmes, backup XMLTV by provider ID
 (or explicit manual mapping), then backup XMLTV by the dictionary row's
 `epg.xmltvId`. Uploaded-first mode tries both XMLTV identities before the

@@ -134,8 +134,14 @@ export class XtreamXmltvFallbackService {
         const revision = this.sources.revision();
         const { resolveXtreamEpg } =
             await import('./xtream-dictionary-epg.lookup');
-        const result = await resolveXtreamEpg(this.injector, args, (id) =>
-            this.getProgramsForChannel(id)
+        const result = await resolveXtreamEpg(
+            this.injector,
+            args,
+            (id) => this.getProgramsForChannel(id),
+            epgProviderClockMs(
+                Date.now(),
+                this.settingsStore.resolvedEpgOffsetMinutes()
+            )
         );
         return revision === this.sources.revision() ? result : [];
     }

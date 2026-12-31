@@ -52,6 +52,8 @@ import {
     UnifiedCollectionItem,
     collectionEpgKey,
     resolveEpgFallback,
+    epgBoundaryMs,
+    resolveGuideFallback,
     createLogger,
 } from '@iptvnator/portal/shared/util';
 
@@ -782,10 +784,11 @@ export class StreamResolverService {
                 return [];
             }
 
-            const result = await resolveEpgFallback({
+            const result = await resolveGuideFallback({
+                nowMs: this.epgLoadClock().nowMs,
                 preferUploaded:
                     this.settingsStore.preferUploadedEpgOverXtream?.() ?? false,
-                fetchBackup: async () => {
+                fetchBackup: async (accept) => {
                     if (!this.supportsProgramLookup) return [];
                     const mapping = await this.epgBridge
                         .getEpgMapping(
@@ -802,8 +805,10 @@ export class StreamResolverService {
                         const programs = await this.epgBridge
                             .getChannelPrograms(id)
                             .catch(() => []);
-                        if (programs?.length)
-                            return this.mapProgramsToEpgItems(programs);
+                        const primary = this.mapProgramsToEpgItems(
+                            programs ?? []
+                        );
+                        if (accept(primary)) return primary;
                     }
                     const dictionaryId = (
                         await this.dictionary.idsFor(item.playlistId)
@@ -1619,17 +1624,4 @@ export class StreamResolverService {
             ) ?? null
         );
     }
-}
-
-/** Epoch ms of a portal EPG boundary: unix seconds when present, else the ISO text. */
-function epgBoundaryMs(
-    timestamp: string | number | null | undefined,
-    iso: string | null | undefined
-): number | null {
-    const seconds = Number(timestamp);
-    if (Number.isFinite(seconds) && seconds > 0) {
-        return seconds * 1000;
-    }
-    const parsed = Date.parse(iso ?? '');
-    return Number.isFinite(parsed) ? parsed : null;
 }
