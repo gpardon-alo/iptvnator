@@ -1,3 +1,4 @@
+import { DiscoveryStreamSelection } from './discovery-stream-selection';
 import { NgTemplateOutlet } from '@angular/common';
 import { ChannelLogoIssueDirective } from '@iptvnator/ui/components';
 import { DISCOVERY_LEAGUES } from './discovery-leagues';
@@ -132,7 +133,7 @@ export class DiscoveryComponent {
     readonly filters = signal(initialFilters());
     readonly region = signal(this.filters().league ? 'Sports' : 'World');
     readonly selected = signal<ChannelMatch | null>(null);
-    readonly sourceId = signal('');
+    readonly stream = new DiscoveryStreamSelection();
     readonly watching = signal(false);
     readonly stack = signal<ChannelMatch | null>(null);
     readonly categories = CATEGORIES;
@@ -212,11 +213,11 @@ export class DiscoveryComponent {
     );
     readonly playbackRow = computed(
         () =>
-            this.catalog.rows().find((row) => row.id === this.sourceId()) ??
+            this.catalog.rows().find((row) => row.id === this.stream.id()) ??
             null
     );
     readonly currentSource = computed(() =>
-        this.selected()?.sources.find((s) => s.id === this.sourceId())
+        this.selected()?.sources.find((s) => s.id === this.stream.id())
     );
 
     readonly previewLogo = computed(() =>
@@ -301,7 +302,7 @@ export class DiscoveryComponent {
     }
     pick(match: ChannelMatch, sourceId = match.sources[0].id): void {
         this.selected.set(match);
-        this.sourceId.set(sourceId);
+        this.stream.select(sourceId);
         this.watching.set(true);
     }
     showSources(match: ChannelMatch): void {

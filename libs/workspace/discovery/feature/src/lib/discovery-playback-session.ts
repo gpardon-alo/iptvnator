@@ -53,7 +53,11 @@ export class DiscoveryPlaybackSession {
         this.error.set('');
     }
 
-    async play(row: ClassifiedStream | null, logo: string): Promise<void> {
+    async play(
+        row: ClassifiedStream | null,
+        logo: string,
+        onFailure?: (id: string) => void
+    ): Promise<void> {
         this.close();
         if (!row) return;
         const generation = this.generation;
@@ -139,6 +143,7 @@ export class DiscoveryPlaybackSession {
                 this.error.set(
                     'Unable to open this stream. Try another alternate or refresh the source.'
                 );
+                onFailure?.(row.id);
             }
         } finally {
             if (generation === this.generation) this.loading.set(false);

@@ -133,9 +133,11 @@ describe('Discovery playback session', () => {
         await pending;
         expect(session.sessionKey()).toBe(key);
         expect(urls.constructLiveUrl).toHaveBeenCalledTimes(1);
-        const closing = session.play(row, '');
+        const failed = jest.fn();
+        const closing = session.play(row, '', failed);
         session.close();
         await closing;
+        expect(failed).not.toHaveBeenCalled();
         expect(session.playback()).toBeNull();
         expect(session.loading()).toBe(false);
     });
@@ -195,7 +197,9 @@ describe('Discovery playback session', () => {
         data.getPlaylist.mockRejectedValue(
             new Error('private provider credentials')
         );
-        await session.play(row, '');
+        const failed = jest.fn();
+        await session.play(row, '', failed);
+        expect(failed).toHaveBeenCalledWith(row.id);
         expect(session.error()).toContain('Unable to open');
         expect(session.error()).not.toContain('private');
         expect(history.defer).not.toHaveBeenCalled();

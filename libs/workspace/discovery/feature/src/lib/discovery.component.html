@@ -330,6 +330,9 @@
                         <div class="preview-playback">
                             <div class="preview-stage">
                                 <app-discovery-player
+                                    (failed)="
+                                        stream.advance($event, match.sources)
+                                    "
                                     [row]="playbackRow()"
                                     [logo]="
                                         currentSource()?.facets?.logo ??
@@ -355,13 +358,13 @@
                                             type="button"
                                             class="preview-source"
                                             [attr.aria-pressed]="
-                                                sourceId() === source.id
+                                                stream.id() === source.id
                                             "
                                             [attr.data-source-id]="source.id"
-                                            (click)="sourceId.set(source.id)"
+                                            (click)="stream.select(source.id)"
                                         >
                                             <mat-icon aria-hidden="true">{{
-                                                sourceId() === source.id
+                                                stream.id() === source.id
                                                     ? 'check_circle'
                                                     : 'play_circle'
                                             }}</mat-icon>

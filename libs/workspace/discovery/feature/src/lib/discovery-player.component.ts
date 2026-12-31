@@ -4,8 +4,10 @@ import {
     effect,
     inject,
     input,
+    output,
 } from '@angular/core';
 import { ClassifiedStream } from '@iptvnator/portal/shared/util';
+import type { ResolvedPortalPlayback } from '@iptvnator/shared/interfaces';
 import { WebPlayerViewComponent } from '@iptvnator/ui/playback';
 import { DiscoveryPlaybackSession } from './discovery-playback-session';
 
@@ -51,6 +53,7 @@ import { DiscoveryPlaybackSession } from './discovery-playback-session';
                     [playback]="playback"
                     [title]="playback.title"
                     [playbackSessionKey]="session.sessionKey()"
+                    (playbackFailed)="mediaFailed(playback)"
                     (externalFallbackRequested)="session.openExternal($event)"
                 />
             } @else {
@@ -63,15 +66,23 @@ import { DiscoveryPlaybackSession } from './discovery-playback-session';
 })
 export class DiscoveryPlayerComponent {
     readonly row = input<ClassifiedStream | null>(null);
+    readonly failed = output<string>();
     readonly logo = input('');
     readonly session = inject(DiscoveryPlaybackSession);
     constructor() {
         effect((onCleanup) => {
-            void this.session.play(this.row(), this.logo());
+            this.retry();
             onCleanup(() => this.session.close());
         });
     }
+    mediaFailed(playback: ResolvedPortalPlayback): void {
+        const row = this.row();
+        if (row && playback === this.session.playback())
+            this.failed.emit(row.id);
+    }
     retry(): void {
-        void this.session.play(this.row(), this.logo());
+        void this.session.play(this.row(), this.logo(), (id) =>
+            this.failed.emit(id)
+        );
     }
 }

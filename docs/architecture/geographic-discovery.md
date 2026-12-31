@@ -370,9 +370,12 @@ Unhandled Escape closes the preview even when focus is inside the player;
 fullscreen and player popovers retain Escape ownership.
 Closing destroys the shared inline player. External players follow their existing
 application lifecycle. Recent history uses `PlaybackHistoryGate` and is recorded
-only after confirmed playback. Demo channels remain non-playable. Resolution
-failures offer retry; media diagnostics and recovery remain owned by the shared
-player. The selected-channel schedule reuses `EpgListViewComponent` in the left
+only after confirmed playback. Demo channels remain non-playable. A resolution or launch failure, or a terminal inline player
+diagnostic after automatic format recovery, advances to the highest-ranked
+untried stream in the filtered group. The guide and source selector follow
+the switch. Buffering alone does not advance. A manual selection starts a new
+pass. The last failure retains its retry controls. External player failures
+after a successful handoff are outside this mechanism. The selected-channel schedule reuses `EpgListViewComponent` in the left
 channel information panel. `DiscoveryGuideSession` independently loads the selected
 provider alternate through `StreamResolverService.loadEpgItems`, preserving the
 existing uploaded/manual mapping and provider fallbacks, EPG opt-out, and display

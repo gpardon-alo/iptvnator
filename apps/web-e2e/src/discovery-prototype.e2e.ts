@@ -556,6 +556,22 @@ test('Discovery classifies a cached source, reviews unknowns and retains mapping
     expect(sidebar!.x + sidebar!.width).toBeLessThanOrEqual(player!.x);
     expect(sources!.y).toBeGreaterThanOrEqual(player!.y + player!.height);
     await page.screenshot({ path: '../../dist/discovery-live-playback.png' });
+    // A terminal failure on the manually selected feed should return to the
+    // working alternate, including its guide, without a second click.
+    const broken = /\/8103\.(m3u8|ts)(?:\?|$)/;
+    await page.route(broken, (route) => route.fulfill({ status: 404 }));
+    const failedRequest = page.waitForRequest(broken);
+    await alternate.locator('[data-source-id$=":live:8103"]').click();
+    await failedRequest;
+    await expect(
+        alternate.locator('[data-source-id$=":live:8102"]')
+    ).toHaveAttribute('aria-pressed', 'true', { timeout: 15000 });
+    await expect(
+        guide.getByRole('button', { name: /Synthetic guide 8102/ }).first()
+    ).toBeVisible();
+    await expect
+        .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
+        .toBeGreaterThan(0);
     await video.focus();
     await page.keyboard.press('Escape');
     await expect(page.locator('.preview video')).toHaveCount(0);
