@@ -11,6 +11,15 @@ this marker — see `.changes/README.md`.
 
 <!-- next-release -->
 
+# [0.26.5](https://github.com/gpardon-alo/iptvnator/compare/v0.26.4...v0.26.5) (2027-01-01)
+
+### Fixes
+
+- **xtream** — Live TV and Discovery now use an available backup guide when the preferred schedule has a gap around the current programme. Non-overlapping replay and upcoming listings remain available.
+- **epg** — Guide lookups refresh after an XMLTV import completes or you change the preferred guide source.
+
+This fork release provides the Linux amd64 Debian installer, its SHA-256 checksum and the matching runtime source archive.
+
 # [0.26.4](https://github.com/gpardon-alo/iptvnator/compare/v0.26.3...v0.26.4) (2026-12-31)
 
 ### Fixes
