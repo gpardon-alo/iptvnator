@@ -72,4 +72,43 @@ describe('Xtream dictionary EPG lookup', () => {
             }
         }
     );
+
+    it.each([false, true])(
+        'shares a dictionary schedule across variants with missing and incorrect IDs (%s)',
+        async (preferUploaded) => {
+            const nowMs = Date.parse('2026-01-01T12:00:00Z');
+            const current = {
+                start: '2026-01-01T12:00:00Z',
+                stop: '2026-01-01T13:00:00Z',
+            } as EpgItem;
+            const idsFor = async () =>
+                new Map([
+                    [41, 'Shared.example@East'],
+                    [42, 'Shared.example@East'],
+                ]);
+            const injector = Injector.create({
+                providers: [
+                    { provide: DictionaryEpgService, useValue: { idsFor } },
+                ],
+            });
+            const provider = jest.fn().mockResolvedValue([]);
+            for (const streamId of [41, 42]) {
+                const items = await resolveXtreamEpg(
+                    injector,
+                    {
+                        playlistId: 'a',
+                        streamId,
+                        epgChannelId: streamId === 41 ? null : 'wrong.example',
+                        preferUploaded,
+                        fetchProvider: provider,
+                    },
+                    async (id) =>
+                        id === 'Shared.example@East' ? [current] : [],
+                    nowMs
+                );
+                expect(items).toEqual([current]);
+            }
+            expect(provider).toHaveBeenCalledTimes(preferUploaded ? 0 : 2);
+        }
+    );
 });

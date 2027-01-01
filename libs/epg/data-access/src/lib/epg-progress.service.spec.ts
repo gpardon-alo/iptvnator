@@ -12,7 +12,10 @@ type WritablePartial<T> = { -readonly [K in keyof T]?: T[K] };
 
 describe('EpgProgressService', () => {
     let epgBridge: WritablePartial<EpgRuntimeBridgeService>;
-    let sources: { waitForReconciliation: jest.Mock };
+    let sources: {
+        waitForReconciliation: jest.Mock;
+        invalidateLookups: jest.Mock;
+    };
     let settingsStore: {
         getSettings: jest.Mock;
         getTrustOptions: jest.Mock;
@@ -21,6 +24,7 @@ describe('EpgProgressService', () => {
 
     beforeEach(() => {
         sources = {
+            invalidateLookups: jest.fn(),
             waitForReconciliation: jest.fn().mockResolvedValue(undefined),
         };
         epgBridge = {
@@ -78,6 +82,17 @@ describe('EpgProgressService', () => {
             errorCode:
                 ELECTRON_BRIDGE_SECURITY_ERROR_CODES.InvalidTlsCertificate,
         });
+
+    it('retires empty lookups on completion but ignores stale and duplicate events', () => {
+        jest.useFakeTimers();
+        configureService();
+        emit({ url, status: 'loading', generation: 2 });
+        emit({ url, status: 'complete', generation: 1 });
+        expect(sources.invalidateLookups).not.toHaveBeenCalled();
+        emit({ url, status: 'complete', generation: 2 });
+        emit({ url, status: 'complete', generation: 2 });
+        expect(sources.invalidateLookups).toHaveBeenCalledTimes(1);
+    });
 
     it('removes retained actionable errors when their source is cancelled', async () => {
         epgBridge.supportsDataManagement = true;

@@ -71,7 +71,17 @@ describe('XtreamXmltvFallbackService', () => {
                 .spyOn(service, 'getProgramsForChannel')
                 .mockImplementation(async (id) =>
                     id === 'Dictionary.example@SD'
-                        ? [{ title: 'Dictionary programme' } as never]
+                        ? [
+                              {
+                                  title: 'Dictionary programme',
+                                  start_timestamp: String(
+                                      Date.now() / 1000 - 60
+                                  ),
+                                  stop_timestamp: String(
+                                      Date.now() / 1000 + 60
+                                  ),
+                              } as never,
+                          ]
                         : []
                 );
             const provider = jest.fn().mockResolvedValue([]);
@@ -99,7 +109,11 @@ describe('XtreamXmltvFallbackService', () => {
             'idsFor'
         );
         jest.spyOn(service, 'getProgramsForChannel').mockResolvedValue([
-            { title: 'Provider-ID backup' } as never,
+            {
+                title: 'Provider-ID backup',
+                start_timestamp: String(Date.now() / 1000 - 60),
+                stop_timestamp: String(Date.now() / 1000 + 60),
+            } as never,
         ]);
         expect(
             await service.resolveCurrentEpg({

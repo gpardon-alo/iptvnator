@@ -58,6 +58,18 @@ describe('SettingsStore dashboard rail settings', () => {
         });
     });
 
+    it('invalidates existing lookups only when the saved guide priority changes', async () => {
+        const store = injector.get(SettingsStore);
+        await store.loadSettings();
+        const invalidate = jest.spyOn(
+            injector.get(EpgSourceSettingsService),
+            'invalidateLookups'
+        );
+        await store.updateSettings({ preferUploadedEpgOverXtream: true });
+        await store.updateSettings({ preferUploadedEpgOverXtream: true });
+        expect(invalidate).toHaveBeenCalledTimes(1);
+    });
+
     it('defaults EPG on for old settings and preserves sources on opt-out', async () => {
         storedSettings = { epgUrl: ['https://example.org/guide.xml'] };
         const store = injector.get(SettingsStore);

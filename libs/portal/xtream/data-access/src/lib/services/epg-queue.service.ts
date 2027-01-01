@@ -1,6 +1,9 @@
+import { traceEpg } from '@iptvnator/shared/logging';
+import { fillGuideGap } from '@iptvnator/portal/shared/util/epg';
 import { inject, Injectable, Injector, OnDestroy } from '@angular/core';
 import { Subject } from 'rxjs';
 import {
+    epgProviderClockMs,
     EpgItem,
     windowEpgItemsAtProviderClock,
 } from '@iptvnator/shared/interfaces';
@@ -109,6 +112,7 @@ export class EpgQueueService implements OnDestroy {
             this.cache.delete(streamId);
             return null;
         }
+        if (!entry.data.length) traceEpg('cached_empty_result');
         return entry.data;
     }
 
@@ -407,7 +411,17 @@ export class EpgQueueService implements OnDestroy {
 
             if (outcome.items.length > 0) {
                 this.issues.resolve(issueRef, 'epg');
-                this.recordSuccess(streamId, outcome.items);
+                const current = this.xmltvPreviewByStreamId.get(streamId);
+                this.recordSuccess(
+                    streamId,
+                    current
+                        ? fillGuideGap(
+                              outcome.items,
+                              [current],
+                              epgProviderClockMs(Date.now(), offsetMinutes)
+                          )
+                        : outcome.items
+                );
                 return;
             }
 

@@ -592,6 +592,14 @@ describe('EpgQueueService', () => {
         expect(priv().epgChannelByStreamId.has(100)).toBe(false);
     });
 
+    it('uses a prefetched live preview when the provider only has future items', async () => {
+        jest.setSystemTime(new Date('2026-05-07T08:30:00Z'));
+        const current = seedXmltvPreview(42, 'example');
+        xtreamApi.getShortEpg.mockResolvedValue([listing('Later', 60, 30)]);
+        await priv().fetchEpg(credentials, 42);
+        expect(service.getCached(42)?.[0]).toEqual(current);
+    });
+
     it('does not re-emit on empty→empty transitions', async () => {
         xtreamApi.getShortEpg.mockResolvedValue([]);
         const events: number[] = [];

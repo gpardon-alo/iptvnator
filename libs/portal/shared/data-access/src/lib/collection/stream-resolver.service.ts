@@ -54,6 +54,7 @@ import {
     resolveEpgFallback,
     epgBoundaryMs,
     resolveGuideFallback,
+    lookupUploadedGuide,
     createLogger,
 } from '@iptvnator/portal/shared/util';
 
@@ -241,10 +242,11 @@ export class StreamResolverService {
             );
         }
         if (!this.supportsProviderEpg) return [];
+        // The provider timeout must leave time for the local guide to answer.
+        if (item.sourceType === 'xtream')
+            return this.loadXtreamEpgItems(item, options.throwOnFailure);
         return this.withFallbackTimeout(
-            item.sourceType === 'xtream'
-                ? this.loadXtreamEpgItems(item, options.throwOnFailure)
-                : this.loadStalkerEpgItems(item, 10),
+            this.loadStalkerEpgItems(item, 10),
             this.portalEpgTimeoutMs,
             [],
             options.throwOnFailure
@@ -351,11 +353,7 @@ export class StreamResolverService {
             };
         }
 
-        const epgItems = await this.withFallbackTimeout(
-            this.loadXtreamEpgItems(item),
-            this.portalEpgTimeoutMs,
-            []
-        );
+        const epgItems = await this.loadXtreamEpgItems(item);
 
         return {
             playback,
@@ -801,23 +799,20 @@ export class StreamResolverService {
                     const id =
                         mapping?.epgChannelId?.trim() ||
                         item.epgChannelId?.trim();
-                    if (id) {
-                        const programs = await this.epgBridge
-                            .getChannelPrograms(id)
-                            .catch(() => []);
-                        const primary = this.mapProgramsToEpgItems(
-                            programs ?? []
-                        );
-                        if (accept(primary)) return primary;
-                    }
-                    const dictionaryId = (
-                        await this.dictionary.idsFor(item.playlistId)
-                    ).get(item.xtreamId!);
-                    if (!dictionaryId || dictionaryId === id) return [];
-                    const programs = await this.epgBridge
-                        .getChannelPrograms(dictionaryId)
-                        .catch(() => []);
-                    return this.mapProgramsToEpgItems(programs ?? []);
+                    return lookupUploadedGuide(
+                        id,
+                        async () =>
+                            (await this.dictionary.idsFor(item.playlistId)).get(
+                                Number(item.xtreamId)
+                            ),
+                        async (key) => {
+                            const programs = await this.epgBridge
+                                .getChannelPrograms(key)
+                                .catch(() => []);
+                            return this.mapProgramsToEpgItems(programs ?? []);
+                        },
+                        accept
+                    );
                 },
                 fetchProvider: async () => {
                     try {

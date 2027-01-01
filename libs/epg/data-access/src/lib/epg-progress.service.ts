@@ -131,6 +131,12 @@ export class EpgProgressService {
             this.removeImport(progress.url);
             return;
         }
+        if (
+            progress.status === 'complete' &&
+            (current?.status !== 'complete' ||
+                current.generation !== progress.generation)
+        )
+            this.sources.invalidateLookups();
         this.importsMap.update((current) => {
             const updated = new Map(current);
             updated.set(progress.url, progress);

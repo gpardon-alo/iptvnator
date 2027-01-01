@@ -1337,6 +1337,19 @@ Discovery and collection consumers. Successful dictionary writes invalidate
 lookup revisions and caches. The metadata contract lives in
 [Geographic discovery](geographic-discovery.md).
 
+A guide wins when a listing covers the adjusted provider clock (inclusive
+start, exclusive stop). Future-only, expired and untimed responses allow
+the next identity to answer. Keep non-overlapping preferred history and
+future slots around the replacement. A valid current slot ends the lookup
+even if later coverage is sparse. Full-guide provider calls have a ten-second
+budget so a timeout still permits local lookup. Row previews reuse their
+batched current XMLTV result. Dictionary reads share a per-playlist promise
+until source invalidation, and failed reads are retried.
+
+For renderer diagnostics set `globalThis.IPTVNATOR_TRACE_EPG = true` in
+DevTools and enable debug messages. Events contain fixed reasons and counts
+only. Set it to false or reload to stop tracing.
+
 Fresh live-catalog acceptance starts the app's source-refresh follow-ups: reload
 the source's dictionary if it has a saved URL, then force-import the configured
 backup XMLTV guides, then invalidate programme lookups. The successful-catalog

@@ -28,3 +28,4 @@ export type {
     RendererPerformancePhaseMetadata,
     RendererPerformancePhaseOutcome,
 } from './lib/renderer-performance-phase';
+export { traceEpg } from './lib/epg-trace';

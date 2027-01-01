@@ -86,12 +86,12 @@ describe('full guide freshness', () => {
         ).toEqual([history]);
     });
 
-    it('stops at a provider with upcoming programmes', async () => {
+    it('retains upcoming programmes if the backup is empty', async () => {
         const upcoming = {
             start_timestamp: String(nowMs / 1000 + 60),
             stop_timestamp: String(nowMs / 1000 + 120),
         } as EpgItem;
-        const fetchBackup = jest.fn();
+        const fetchBackup = jest.fn().mockResolvedValue([]);
         expect(
             await resolveGuideFallback({
                 nowMs,
@@ -100,6 +100,56 @@ describe('full guide freshness', () => {
                 fetchBackup,
             })
         ).toEqual([history, upcoming]);
-        expect(fetchBackup).not.toHaveBeenCalled();
+        expect(fetchBackup).toHaveBeenCalled();
+    });
+
+    it.each([false, true])(
+        'fills a gap across UTC offsets (uploaded first %s)',
+        async (preferUploaded) => {
+            const future = {
+                start: '2026-12-31T14:30:00+02:00',
+                stop: '2026-12-31T15:30:00+02:00',
+            } as EpgItem;
+            const partial = [history, future];
+            const result = await resolveGuideFallback({
+                nowMs,
+                preferUploaded,
+                fetchProvider: async () => (preferUploaded ? [live] : partial),
+                fetchBackup: async () => (preferUploaded ? partial : [live]),
+            });
+            expect(result).toEqual([history, live, future]);
+        }
+    );
+
+    it('skips invalid times and accepts millisecond boundaries at start', async () => {
+        const current = {
+            start_timestamp: String(nowMs),
+            stop_timestamp: String(nowMs + 1000),
+        } as EpgItem;
+        expect(
+            await resolveGuideFallback({
+                nowMs,
+                preferUploaded: false,
+                fetchProvider: async () => [
+                    { start: 'bad', stop: 'bad' } as EpgItem,
+                ],
+                fetchBackup: async () => [current],
+            })
+        ).toEqual([current]);
+    });
+    it('allows the backup to answer after a provider timeout', async () => {
+        jest.useFakeTimers();
+        try {
+            const result = resolveGuideFallback({
+                nowMs,
+                preferUploaded: false,
+                fetchProvider: () => new Promise(() => undefined),
+                fetchBackup: async () => [live],
+            });
+            await jest.advanceTimersByTimeAsync(10000);
+            expect(await result).toEqual([live]);
+        } finally {
+            jest.useRealTimers();
+        }
     });
 });

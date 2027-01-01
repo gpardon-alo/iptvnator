@@ -1,3 +1,4 @@
+import { EpgSourceSettingsService } from './epg-source-settings.service';
 import { TestBed } from '@angular/core/testing';
 import {
     DictionaryEpgService,
@@ -51,5 +52,21 @@ describe('DictionaryEpgService', () => {
         expect(await service.idsFor('synthetic-a')).toEqual(
             new Map([[7, 'Fresh.example']])
         );
+    });
+
+    it('shares reads until invalidation and keeps identical stream IDs isolated', async () => {
+        const service = TestBed.inject(DictionaryEpgService);
+        const row = (source_id: string, xmltvId: string) => ({
+            provider: { source_id, stream_id: 7 },
+            epg: { xmltvId },
+        });
+        read.mockResolvedValueOnce([])
+            .mockResolvedValueOnce([row('b', 'Second.example')])
+            .mockResolvedValueOnce([row('a', 'First.example')]);
+        await Promise.all([service.idsFor('a'), service.idsFor('a')]);
+        expect(read).toHaveBeenCalledTimes(1);
+        expect((await service.idsFor('b')).get(7)).toBe('Second.example');
+        TestBed.inject(EpgSourceSettingsService).invalidateLookups();
+        expect((await service.idsFor('a')).get(7)).toBe('First.example');
     });
 });

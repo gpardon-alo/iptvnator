@@ -154,6 +154,7 @@ export const SettingsStore = signalStore(
             ) {
                 const previousEpgUrls = store.epgUrl();
                 const previousEpgEnabled = store.epgEnabled?.();
+                const previousPriority = store.preferUploadedEpgOverXtream?.();
                 patchState(store, {
                     ...settings,
                     ...('theme' in settings
@@ -210,6 +211,7 @@ export const SettingsStore = signalStore(
                         storageFailure: 'save',
                         epgUrl: previousEpgUrls,
                         epgEnabled: previousEpgEnabled,
+                        preferUploadedEpgOverXtream: previousPriority,
                     });
                     throw error;
                 }
@@ -226,6 +228,12 @@ export const SettingsStore = signalStore(
                 ) {
                     // A native acknowledgement may arrive after a newer save.
                     await epgSources.synchronize(committedEpgUrls);
+                } else if (
+                    enableEpg &&
+                    previousPriority !==
+                        completeSettings.preferUploadedEpgOverXtream
+                ) {
+                    epgSources.invalidateLookups();
                 }
                 if (enableEpg && epgSave === epgSaveRevision)
                     await epgPreferences.apply(true);
